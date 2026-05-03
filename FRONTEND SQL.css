@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SimGlobe — Travel eSIM Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0d12;
+    --bg-card: #111520;
+    --bg-raised: #171d2c;
+    --border: rgba(255,255,255,0.07);
+    --border-bright: rgba(255,255,255,0.14);
+    --accent: #4f8ef7;
+    --accent2: #22d3a5;
+    --accent3: #f97316;
+    --text: #e8edf7;
+    --text-muted: #7a8399;
+    --text-dim: #4a5166;
+    --success: #22d3a5;
+    --warning: #f59e0b;
+    --danger: #f43f5e;
+    --pending: #a78bfa;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* Layout */
+  .layout { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+  }
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-text { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-sub { font-size: 9px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; }
+
+  .sidebar-nav { padding: 16px 10px; flex: 1; }
+  .nav-label { font-size: 10px; color: var(--text-dim); letter-spacing: 1.2px; text-transform: uppercase; padding: 0 10px; margin-bottom: 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 8px;
+    cursor: pointer; color: var(--text-muted);
+    font-size: 13px; transition: all .15s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .nav-item.active { background: rgba(79,142,247,0.12); color: var(--accent); }
+  .nav-icon { width: 16px; text-align: center; font-size: 14px; }
+
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--text-dim);
+  }
+  .sidebar-footer strong { display: block; color: var(--text-muted); font-weight: 500; }
+
+  /* Main */
+  .main { margin-left: 220px; flex: 1; min-width: 0; }
+
+  .topbar {
+    height: 56px;
+    background: rgba(10,13,18,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 28px;
+    gap: 16px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-family: var(--font-display); font-size: 15px; font-weight: 600; flex: 1; }
+  .topbar-badge {
+    background: rgba(79,142,247,0.15);
+    color: var(--accent);
+    font-size: 11px; font-weight: 500;
+    padding: 3px 10px; border-radius: 100px;
+    border: 1px solid rgba(79,142,247,0.2);
+  }
+  .topbar-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, #4f8ef7, #22d3a5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #fff;
+    cursor: pointer;
+  }
+
+  .content { padding: 28px; }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* KPI row */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi-card.blue::before { background: linear-gradient(90deg, var(--accent), transparent); }
+  .kpi-card.green::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+  .kpi-card.orange::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+  .kpi-card.purple::before { background: linear-gradient(90deg, #a78bfa, transparent); }
+  .kpi-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px; margin-bottom: 8px; text-transform: uppercase; }
+  .kpi-val { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1; }
+  .kpi-sub { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+  .kpi-icon { position: absolute; right: 16px; top: 16px; font-size: 22px; opacity: 0.18; }
+
+  /* Section header */
+  .section-hdr { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .section-hdr h2 { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+  .section-hdr span { font-size: 11px; color: var(--text-dim); }
+  .section-hdr .spacer { flex: 1; }
+
+  /* 2-col grid */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 24px; }
+  .grid3 { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; margin-bottom: 24px; }
+
+  /* Card */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-hdr { font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .card-hdr .sub { font-family: var(--font-body); font-size: 11px; font-weight: 400; color: var(--text-dim); }
+
+  /* Table */
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  .tbl td { padding: 11px 8px; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; vertical-align: middle; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 9px; border-radius: 100px;
+    font-size: 11px; font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge.confirmed, .badge.success, .badge.active { background: rgba(34,211,165,0.12); color: var(--success); }
+  .badge.pending { background: rgba(167,139,250,0.12); color: var(--pending); }
+  .badge.cancelled, .badge.failed, .badge.inactive { background: rgba(244,63,94,0.12); color: var(--danger); }
+  .badge.open { background: rgba(245,158,11,0.12); color: var(--warning); }
+  .badge.in_progress { background: rgba(79,142,247,0.12); color: var(--accent); }
+  .badge.resolved, .badge.closed { background: rgba(122,131,153,0.12); color: var(--text-muted); }
+  .badge.esim { background: rgba(79,142,247,0.10); color: var(--accent); border: 1px solid rgba(79,142,247,0.2); }
+  .badge.physical { background: rgba(249,115,22,0.10); color: var(--accent3); border: 1px solid rgba(249,115,22,0.2); }
+  .badge.assigned { background: rgba(167,139,250,0.10); color: var(--pending); }
+  .badge.available { background: rgba(34,211,165,0.10); color: var(--success); }
+
+  /* Country dot */
+  .country-flag { display: inline-flex; align-items: center; gap: 7px; }
+  .flag-emoji { font-size: 16px; }
+
+  /* Avatar */
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .user-row { display: flex; align-items: center; gap: 9px; }
+  .user-name { font-weight: 500; font-size: 13px; }
+  .user-email { font-size: 11px; color: var(--text-muted); }
+
+  /* Progress bar */
+  .prog-bar { background: rgba(255,255,255,0.06); border-radius: 4px; height: 5px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 4px; }
+
+  /* Chart containers */
+  .chart-wrap { position: relative; }
+
+  /* Plans grid */
+  .plan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .plan-item {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 6px;
+    cursor: pointer; transition: border-color .2s;
+  }
+  .plan-item:hover { border-color: var(--border-bright); }
+  .plan-name { font-weight: 500; font-size: 13px; }
+  .plan-country { font-size: 11px; color: var(--text-muted); }
+  .plan-price { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--accent2); }
+  .plan-details { display: flex; gap: 12px; font-size: 11px; color: var(--text-dim); }
+
+  /* Sim inventory */
+  .sim-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .sim-item {
+    background: var(--bg-raised); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .sim-type { font-size: 12px; font-weight: 500; }
+  .sim-count { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+
+  /* Timeline */
+  .timeline-item { display: flex; gap: 12px; margin-bottom: 16px; }
+  .timeline-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0; margin-top: 5px;
+  }
+  .timeline-line { display: flex; flex-direction: column; align-items: center; }
+  .timeline-connector { width: 1px; flex: 1; background: var(--border); margin: 4px 0; }
+  .timeline-body { flex: 1; }
+  .timeline-title { font-size: 13px; font-weight: 500; }
+  .timeline-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Tooltip-like hover */
+  .amount { font-family: var(--font-display); font-weight: 600; }
+
+  /* Ticket card */
+  .ticket-card {
+    background: var(--bg-raised); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 14px;
+  }
+  .ticket-id { font-size: 11px; color: var(--text-dim); }
+  .ticket-issue { font-size: 13px; font-weight: 500; }
+  .ticket-meta { font-size: 11px; color: var(--text-muted); }
+
+  /* Tab switcher */
+  .tabs { display: flex; gap: 4px; margin-bottom: 18px; }
+  .tab {
+    padding: 7px 14px; border-radius: 8px; font-size: 12px;
+    cursor: pointer; color: var(--text-muted); font-weight: 500;
+    border: 1px solid transparent; transition: all .15s;
+  }
+  .tab.active { background: rgba(79,142,247,0.12); color: var(--accent); border-color: rgba(79,142,247,0.2); }
+  .tab:hover:not(.active) { background: rgba(255,255,255,0.04); color: var(--text); }
+
+  /* Map placeholder */
+  .world-map-wrap { position: relative; width: 100%; }
+  .world-dots { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+
+  /* Responsive tweaks */
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+  /* Form elements */
+  input, select {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    outline: none;
+    width: 100%;
+    transition: border-color .15s;
+  }
+  input:focus, select:focus { border-color: var(--border-bright); }
+  input::placeholder { color: var(--text-dim); }
+  select option { background: var(--bg-card); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer; border: none;
+    font-family: var(--font-body);
+    transition: all .15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #6a9ff8; }
+  .btn-ghost { background: var(--bg-raised); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--text-muted); margin-bottom: 5px; display: block; }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    border-radius: 16px;
+    padding: 28px;
+    width: 420px;
+    max-width: 95vw;
+  }
+  .modal h3 { font-family: var(--font-display); font-size: 16px; font-weight: 600; margin-bottom: 18px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  .msg { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-top: 10px; display: none; }
+  .msg.success { background: rgba(34,211,165,0.1); color: var(--success); border: 1px solid rgba(34,211,165,0.2); }
+  .msg.error { background: rgba(244,63,94,0.1); color: var(--danger); border: 1px solid rgba(244,63,94,0.2); }
+
+  /* Shimmer loading */
+  @keyframes shimmer {
+    from { background-position: -400px 0; }
+    to { background-position: 400px 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">SimGlobe</div>
+        <div class="logo-sub">Travel eSIM</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label" style="margin-top:4px">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard', this)">
+        <span class="nav-icon">◼</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('orders', this)">
+        <span class="nav-icon">📦</span> Orders
+      </div>
+      <div class="nav-item" onclick="showPage('users', this)">
+        <span class="nav-icon">👤</span> Users
+      </div>
+      <div class="nav-label" style="margin-top:16px">Catalog</div>
+      <div class="nav-item" onclick="showPage('plans', this)">
+        <span class="nav-icon">🌐</span> Plans
+      </div>
+      <div class="nav-item" onclick="showPage('sim', this)">
+        <span class="nav-icon">📡</span> SIM Inventory
+      </div>
+      <div class="nav-label" style="margin-top:16px">Support</div>
+      <div class="nav-item" onclick="showPage('tickets', this)">
+        <span class="nav-icon">🎫</span> Tickets
+        <span style="margin-left:auto; background:rgba(244,63,94,0.15); color:var(--danger); font-size:10px; padding:1px 7px; border-radius:100px;">2</span>
+      </div>
+      <div class="nav-item" onclick="showPage('new_order', this)">
+        <span class="nav-icon">＋</span> New Order
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <strong>UCS310 · DBMS Project</strong>
+      Sumedh Bhatia · 1024030054<br>TIET Patiala
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-badge">Live Data</div>
+      <div style="flex:1"></div>
+      <div style="font-size:12px; color:var(--text-muted);">May 2025</div>
+      <div class="topbar-avatar">SB</div>
+    </div>
+
+    <div class="content">
+
+      <!-- ═══ DASHBOARD ═══ -->
+      <div class="page active" id="page-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi-card blue">
+            <div class="kpi-icon">₹</div>
+            <div class="kpi-label">Total Revenue</div>
+            <div class="kpi-val" style="color:var(--accent)">₹4,295</div>
+            <div class="kpi-sub">Confirmed orders only</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-icon">📦</div>
+            <div class="kpi-label">Total Orders</div>
+            <div class="kpi-val" style="color:var(--accent2)">5</div>
+            <div class="kpi-sub">3 confirmed · 1 pending · 1 cancelled</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-icon">📡</div>
+            <div class="kpi-label">Active SIMs</div>
+            <div class="kpi-val" style="color:var(--accent3)">3</div>
+            <div class="kpi-sub">2 eSIM · 1 Physical</div>
+          </div>
+          <div class="kpi-card purple">
+            <div class="kpi-icon">🎫</div>
+            <div class="kpi-label">Open Tickets</div>
+            <div class="kpi-val" style="color:var(--pending)">2</div>
+            <div class="kpi-sub">1 open · 1 in progress</div>
+          </div>
+        </div>
+
+        <div class="grid3">
+          <!-- Revenue chart -->
+          <div class="card">
+            <div class="card-hdr">Revenue by Country <span class="sub">Confirmed orders</span></div>
+            <div class="chart-wrap" style="height:220px">
+              <canvas id="revenueChart" role="img" aria-label="Bar chart showing revenue by country. USA leads with 1398, followed by UK 998, Australia 899, Germany 649, Japan 799.">Revenue data by country.</canvas>
+            </div>
+          </div>
+          <!-- Order status donut -->
+          <div class="card">
+            <div class="card-hdr">Order Status</div>
+            <div class="chart-wrap" style="height:180px">
+              <canvas id="statusChart" role="img" aria-label="Donut chart: 3 confirmed, 1 pending, 1 cancelled.">Order statuses: 3 confirmed, 1 pending, 1 cancelled.</canvas>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:7px; margin-top:14px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; font-size:12px;">
+                <span style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:2px;background:#22d3a5;display:inline-block;"></span> Confirmed</span>
+                <span style="color:var(--text-muted);">3 · 60%</span>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; font-size:12px;">
+                <span style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:2px;background:#a78bfa;display:inline-block;"></span> Pending</span>
+                <span style="color:var(--text-muted);">1 · 20%</span>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; font-size:12px;">
+                <span style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:2px;background:#f43f5e;display:inline-block;"></span> Cancelled</span>
+                <span style="color:var(--text-muted);">1 · 20%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <!-- Recent orders -->
+          <div class="card">
+            <div class="card-hdr">Recent Orders</div>
+            <table class="tbl">
+              <thead><tr>
+                <th>Order</th><th>Customer</th><th>Amount</th><th>Status</th>
+              </tr></thead>
+              <tbody>
+                <tr>
+                  <td style="color:var(--text-dim);font-size:12px;">#001</td>
+                  <td><div class="user-row"><div class="avatar" style="background:rgba(79,142,247,0.2);color:var(--accent)">SB</div><div><div class="user-name">Sumedh Bhatia</div></div></div></td>
+                  <td class="amount">₹1,398</td>
+                  <td><span class="badge confirmed">Confirmed</span></td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-dim);font-size:12px;">#002</td>
+                  <td><div class="user-row"><div class="avatar" style="background:rgba(34,211,165,0.2);color:var(--accent2)">AS</div><div><div class="user-name">Ananya Sharma</div></div></div></td>
+                  <td class="amount">₹998</td>
+                  <td><span class="badge confirmed">Confirmed</span></td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-dim);font-size:12px;">#003</td>
+                  <td><div class="user-row"><div class="avatar" style="background:rgba(249,115,22,0.2);color:var(--accent3)">RM</div><div><div class="user-name">Rohan Mehta</div></div></div></td>
+                  <td class="amount">₹649</td>
+                  <td><span class="badge pending">Pending</span></td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-dim);font-size:12px;">#004</td>
+                  <td><div class="user-row"><div class="avatar" style="background:rgba(167,139,250,0.2);color:var(--pending)">PK</div><div><div class="user-name">Priya Kapoor</div></div></div></td>
+                  <td class="amount">₹899</td>
+                  <td><span class="badge confirmed">Confirmed</span></td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-dim);font-size:12px;">#005</td>
+                  <td><div class="user-row"><div class="avatar" style="background:rgba(244,63,94,0.2);color:var(--danger)">AK</div><div><div class="user-name">Arjun Singh</div></div></div></td>
+                  <td class="amount">₹1,499</td>
+                  <td><span class="badge cancelled">Cancelled</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Popular plans + SIM overview -->
+          <div style="display:flex; flex-direction:column; gap:18px;">
+            <div class="card">
+              <div class="card-hdr">Top Plans by Revenue</div>
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+                    <span>🇺🇸 USA 5GB 7-Day</span>
+                    <span style="color:var(--accent2)">₹599</span>
+                  </div>
+                  <div class="prog-bar"><div class="prog-fill" style="width:40%; background:var(--accent);"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+                    <span>🇯🇵 Japan 8GB 10-Day</span>
+                    <span style="color:var(--accent2)">₹799</span>
+                  </div>
+                  <div class="prog-bar"><div class="prog-fill" style="width:53%; background:var(--accent2);"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+                    <span>🇬🇧 UK 3GB 5-Day x2</span>
+                    <span style="color:var(--accent2)">₹998</span>
+                  </div>
+                  <div class="prog-bar"><div class="prog-fill" style="width:66%; background:var(--pending);"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
+                    <span>🇦🇺 Australia 10GB 14-Day</span>
+                    <span style="color:var(--accent2)">₹899</span>
+                  </div>
+                  <div class="prog-bar"><div class="prog-fill" style="width:60%; background:var(--accent3);"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-hdr">Payment Summary</div>
+              <div class="chart-wrap" style="height:120px">
+                <canvas id="paymentChart" role="img" aria-label="Payment status: 3 success, 1 failed, 1 no payment.">Payment status breakdown.</canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ ORDERS ═══ -->
+      <div class="page" id="page-orders">
+        <div class="card" style="margin-bottom:18px">
+          <div class="card-hdr" style="margin-bottom:14px">All Orders</div>
+          <table class="tbl">
+            <thead><tr>
+              <th>ID</th><th>Customer</th><th>Plans</th><th>Date</th><th>Amount</th><th>Order Status</th><th>Payment</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#001</td>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(79,142,247,0.2);color:var(--accent)">SB</div><span class="user-name">Sumedh Bhatia</span></div></td>
+                <td style="font-size:12px;color:var(--text-muted)">USA 5GB · Japan 8GB</td>
+                <td style="font-size:12px;color:var(--text-muted)">Jan 10 2025</td>
+                <td class="amount">₹1,398</td>
+                <td><span class="badge confirmed">Confirmed</span></td>
+                <td><span class="badge success">Success</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#002</td>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(34,211,165,0.2);color:var(--accent2)">AS</div><span class="user-name">Ananya Sharma</span></div></td>
+                <td style="font-size:12px;color:var(--text-muted)">UK 3GB x2</td>
+                <td style="font-size:12px;color:var(--text-muted)">Jan 12 2025</td>
+                <td class="amount">₹998</td>
+                <td><span class="badge confirmed">Confirmed</span></td>
+                <td><span class="badge success">Success</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#003</td>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(249,115,22,0.2);color:var(--accent3)">RM</div><span class="user-name">Rohan Mehta</span></div></td>
+                <td style="font-size:12px;color:var(--text-muted)">Germany 5GB</td>
+                <td style="font-size:12px;color:var(--text-muted)">Jan 15 2025</td>
+                <td class="amount">₹649</td>
+                <td><span class="badge pending">Pending</span></td>
+                <td><span class="badge failed">Failed</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#004</td>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(167,139,250,0.2);color:var(--pending)">PK</div><span class="user-name">Priya Kapoor</span></div></td>
+                <td style="font-size:12px;color:var(--text-muted)">Australia 10GB</td>
+                <td style="font-size:12px;color:var(--text-muted)">Feb 01 2025</td>
+                <td class="amount">₹899</td>
+                <td><span class="badge confirmed">Confirmed</span></td>
+                <td><span class="badge success">Success</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#005</td>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(244,63,94,0.2);color:var(--danger)">AK</div><span class="user-name">Arjun Singh</span></div></td>
+                <td style="font-size:12px;color:var(--text-muted)">USA 15GB 30-Day</td>
+                <td style="font-size:12px;color:var(--text-muted)">Feb 05 2025</td>
+                <td class="amount">₹1,499</td>
+                <td><span class="badge cancelled">Cancelled</span></td>
+                <td><span class="badge" style="background:rgba(122,131,153,0.1);color:var(--text-muted);">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Activations -->
+        <div class="card">
+          <div class="card-hdr">SIM Activations</div>
+          <table class="tbl">
+            <thead><tr>
+              <th>Act. ID</th><th>SIM</th><th>Order</th><th>Customer</th><th>Activated On</th><th>Status</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#1</td>
+                <td><span class="badge esim">eSIM</span></td>
+                <td style="color:var(--text-muted)">#001</td>
+                <td>Sumedh Bhatia</td>
+                <td style="font-size:12px;color:var(--text-muted)">Jan 10 10:10</td>
+                <td><span class="badge active">Active</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#2</td>
+                <td><span class="badge esim">eSIM</span></td>
+                <td style="color:var(--text-muted)">#002</td>
+                <td>Ananya Sharma</td>
+                <td style="font-size:12px;color:var(--text-muted)">Jan 12 14:40</td>
+                <td><span class="badge active">Active</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#3</td>
+                <td><span class="badge physical">Physical</span></td>
+                <td style="color:var(--text-muted)">#004</td>
+                <td>Priya Kapoor</td>
+                <td style="font-size:12px;color:var(--text-muted)">Feb 01 11:10</td>
+                <td><span class="badge active">Active</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ═══ USERS ═══ -->
+      <div class="page" id="page-users">
+        <div class="card">
+          <div class="card-hdr" style="margin-bottom:14px">All Users</div>
+          <table class="tbl">
+            <thead><tr>
+              <th>User</th><th>Email</th><th>Phone</th><th>Orders</th><th>Total Spent</th><th>Joined</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(79,142,247,0.2);color:var(--accent)">SB</div><span class="user-name">Sumedh Bhatia</span></div></td>
+                <td style="color:var(--text-muted);font-size:12px">sumedh@email.com</td>
+                <td style="color:var(--text-muted);font-size:12px">9876543210</td>
+                <td><span style="font-family:var(--font-display);font-weight:600">1</span></td>
+                <td class="amount" style="color:var(--accent2)">₹1,398</td>
+                <td style="color:var(--text-dim);font-size:12px">Jan 2025</td>
+              </tr>
+              <tr>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(34,211,165,0.2);color:var(--accent2)">AS</div><span class="user-name">Ananya Sharma</span></div></td>
+                <td style="color:var(--text-muted);font-size:12px">ananya@email.com</td>
+                <td style="color:var(--text-muted);font-size:12px">9812345678</td>
+                <td><span style="font-family:var(--font-display);font-weight:600">1</span></td>
+                <td class="amount" style="color:var(--accent2)">₹998</td>
+                <td style="color:var(--text-dim);font-size:12px">Jan 2025</td>
+              </tr>
+              <tr>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(249,115,22,0.2);color:var(--accent3)">RM</div><span class="user-name">Rohan Mehta</span></div></td>
+                <td style="color:var(--text-muted);font-size:12px">rohan@email.com</td>
+                <td style="color:var(--text-muted);font-size:12px">9998887770</td>
+                <td><span style="font-family:var(--font-display);font-weight:600">1</span></td>
+                <td class="amount" style="color:var(--warning)">₹649</td>
+                <td style="color:var(--text-dim);font-size:12px">Jan 2025</td>
+              </tr>
+              <tr>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(167,139,250,0.2);color:var(--pending)">PK</div><span class="user-name">Priya Kapoor</span></div></td>
+                <td style="color:var(--text-muted);font-size:12px">priya@email.com</td>
+                <td style="color:var(--text-muted);font-size:12px">9111222333</td>
+                <td><span style="font-family:var(--font-display);font-weight:600">1</span></td>
+                <td class="amount" style="color:var(--accent2)">₹899</td>
+                <td style="color:var(--text-dim);font-size:12px">Feb 2025</td>
+              </tr>
+              <tr>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(244,63,94,0.2);color:var(--danger)">AK</div><span class="user-name">Arjun Singh</span></div></td>
+                <td style="color:var(--text-muted);font-size:12px">arjun@email.com</td>
+                <td style="color:var(--text-muted);font-size:12px">9555666777</td>
+                <td><span style="font-family:var(--font-display);font-weight:600">1</span></td>
+                <td class="amount" style="color:var(--danger)">₹1,499 <span style="font-size:10px;font-family:var(--font-body)">(cancelled)</span></td>
+                <td style="color:var(--text-dim);font-size:12px">Feb 2025</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <div class="card-hdr">Average Order Value per User</div>
+          <div class="chart-wrap" style="height:200px;">
+            <canvas id="avgOrderChart" role="img" aria-label="Bar chart of average order value per user.">Average order value per user.</canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PLANS ═══ -->
+      <div class="page" id="page-plans">
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi-card blue">
+            <div class="kpi-label">Total Plans</div>
+            <div class="kpi-val" style="color:var(--accent)">7</div>
+            <div class="kpi-sub">Across 5 countries</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Cheapest Plan</div>
+            <div class="kpi-val" style="color:var(--accent2)">₹499</div>
+            <div class="kpi-sub">UK 3GB 5-Day</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-label">Most Expensive</div>
+            <div class="kpi-val" style="color:var(--accent3)">₹1,499</div>
+            <div class="kpi-sub">USA 15GB 30-Day</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">All Plans</div>
+          <div class="plan-grid">
+            <div class="plan-item">
+              <div class="plan-name">USA 5GB 7-Day</div>
+              <div class="plan-country">🇺🇸 United States</div>
+              <div class="plan-price">₹599</div>
+              <div class="plan-details"><span>5 GB</span><span>7 days</span></div>
+            </div>
+            <div class="plan-item">
+              <div class="plan-name">USA 15GB 30-Day</div>
+              <div class="plan-country">🇺🇸 United States</div>
+              <div class="plan-price">₹1,499</div>
+              <div class="plan-details"><span>15 GB</span><span>30 days</span></div>
+            </div>
+            <div class="plan-item">
+              <div class="plan-name">UK 3GB 5-Day</div>
+              <div class="plan-country">🇬🇧 United Kingdom</div>
+              <div class="plan-price">₹499</div>
+              <div class="plan-details"><span>3 GB</span><span>5 days</span></div>
+            </div>
+            <div class="plan-item">
+              <div class="plan-name">UK 10GB 15-Day</div>
+              <div class="plan-country">🇬🇧 United Kingdom</div>
+              <div class="plan-price">₹999</div>
+              <div class="plan-details"><span>10 GB</span><span>15 days</span></div>
+            </div>
+            <div class="plan-item">
+              <div class="plan-name">Japan 8GB 10-Day</div>
+              <div class="plan-country">🇯🇵 Japan</div>
+              <div class="plan-price">₹799</div>
+              <div class="plan-details"><span>8 GB</span><span>10 days</span></div>
+            </div>
+            <div class="plan-item">
+              <div class="plan-name">Germany 5GB 7-Day</div>
+              <div class="plan-country">🇩🇪 Germany</div>
+              <div class="plan-price">₹649</div>
+              <div class="plan-details"><span>5 GB</span><span>7 days</span></div>
+            </div>
+            <div class="plan-item" style="grid-column: span 2;">
+              <div class="plan-name">Australia 10GB 14-Day</div>
+              <div class="plan-country">🇦🇺 Australia</div>
+              <div class="plan-price">₹899</div>
+              <div class="plan-details"><span>10 GB</span><span>14 days</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SIM INVENTORY ═══ -->
+      <div class="page" id="page-sim">
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+          <div class="kpi-card green">
+            <div class="kpi-label">Available</div>
+            <div class="kpi-val" style="color:var(--success)">2</div>
+            <div class="kpi-sub">Ready to assign</div>
+          </div>
+          <div class="kpi-card purple">
+            <div class="kpi-label">Assigned</div>
+            <div class="kpi-val" style="color:var(--pending)">3</div>
+            <div class="kpi-sub">Active subscriptions</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-label">Total SIMs</div>
+            <div class="kpi-val" style="color:var(--accent)">5</div>
+            <div class="kpi-sub">3 eSIM · 2 Physical</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">SIM Profile Registry</div>
+          <table class="tbl">
+            <thead><tr>
+              <th>SIM ID</th><th>Type</th><th>Status</th><th>Assigned To</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">SIM-001</td>
+                <td><span class="badge esim">eSIM</span></td>
+                <td><span class="badge assigned">Assigned</span></td>
+                <td style="font-size:13px">Sumedh Bhatia · Order #001</td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">SIM-002</td>
+                <td><span class="badge esim">eSIM</span></td>
+                <td><span class="badge assigned">Assigned</span></td>
+                <td style="font-size:13px">Ananya Sharma · Order #002</td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">SIM-003</td>
+                <td><span class="badge physical">Physical</span></td>
+                <td><span class="badge assigned">Assigned</span></td>
+                <td style="font-size:13px">Priya Kapoor · Order #004</td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">SIM-004</td>
+                <td><span class="badge esim">eSIM</span></td>
+                <td><span class="badge available">Available</span></td>
+                <td style="color:var(--text-dim);font-size:13px">—</td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">SIM-005</td>
+                <td><span class="badge physical">Physical</span></td>
+                <td><span class="badge available">Available</span></td>
+                <td style="color:var(--text-dim);font-size:13px">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ═══ TICKETS ═══ -->
+      <div class="page" id="page-tickets">
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+          <div class="kpi-card orange"><div class="kpi-label">Open</div><div class="kpi-val" style="color:var(--warning)">1</div></div>
+          <div class="kpi-card blue"><div class="kpi-label">In Progress</div><div class="kpi-val" style="color:var(--accent)">1</div></div>
+          <div class="kpi-card green"><div class="kpi-label">Resolved</div><div class="kpi-val" style="color:var(--success)">1</div></div>
+          <div class="kpi-card purple"><div class="kpi-label">Closed</div><div class="kpi-val" style="color:var(--pending)">1</div></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">Support Tickets</div>
+          <table class="tbl">
+            <thead><tr>
+              <th>Ticket</th><th>User</th><th>Issue</th><th>Order</th><th>Created</th><th>Status</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#T1</td>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(249,115,22,0.2);color:var(--accent3)">RM</div><span>Rohan Mehta</span></div></td>
+                <td>Payment Failed</td>
+                <td style="color:var(--text-muted)">#003</td>
+                <td style="color:var(--text-dim);font-size:12px">Jan 15 2025</td>
+                <td><span class="badge in_progress">In Progress</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#T2</td>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(79,142,247,0.2);color:var(--accent)">SB</div><span>Sumedh Bhatia</span></div></td>
+                <td>eSIM Not Activating</td>
+                <td style="color:var(--text-muted)">#001</td>
+                <td style="color:var(--text-dim);font-size:12px">Jan 10 2025</td>
+                <td><span class="badge resolved">Resolved</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#T3</td>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(244,63,94,0.2);color:var(--danger)">AK</div><span>Arjun Singh</span></div></td>
+                <td>Order Cancellation</td>
+                <td style="color:var(--text-muted)">#005</td>
+                <td style="color:var(--text-dim);font-size:12px">Feb 05 2025</td>
+                <td><span class="badge closed">Closed</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-dim);font-size:12px">#T4</td>
+                <td><div class="user-row"><div class="avatar" style="background:rgba(34,211,165,0.2);color:var(--accent2)">AS</div><span>Ananya Sharma</span></div></td>
+                <td>Data Speed Issue</td>
+                <td style="color:var(--text-muted)">#002</td>
+                <td style="color:var(--text-dim);font-size:12px">Jan 2025</td>
+                <td><span class="badge open">Open</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ═══ NEW ORDER ═══ -->
+      <div class="page" id="page-new_order">
+        <div style="max-width:560px">
+          <div class="card">
+            <div class="card-hdr">Place New Order</div>
+            <div class="form-group">
+              <label class="form-label">Customer</label>
+              <select id="f-user">
+                <option value="">Select user…</option>
+                <option value="1">Sumedh Bhatia</option>
+                <option value="2">Ananya Sharma</option>
+                <option value="3">Rohan Mehta</option>
+                <option value="4">Priya Kapoor</option>
+                <option value="5">Arjun Singh</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Plan</label>
+              <select id="f-plan" onchange="updatePrice()">
+                <option value="">Select plan…</option>
+                <option value="1" data-price="599">🇺🇸 USA 5GB 7-Day — ₹599</option>
+                <option value="2" data-price="1499">🇺🇸 USA 15GB 30-Day — ₹1,499</option>
+                <option value="3" data-price="499">🇬🇧 UK 3GB 5-Day — ₹499</option>
+                <option value="4" data-price="999">🇬🇧 UK 10GB 15-Day — ₹999</option>
+                <option value="5" data-price="799">🇯🇵 Japan 8GB 10-Day — ₹799</option>
+                <option value="6" data-price="649">🇩🇪 Germany 5GB 7-Day — ₹649</option>
+                <option value="7" data-price="899">🇦🇺 Australia 10GB 14-Day — ₹899</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Quantity</label>
+              <input type="number" id="f-qty" value="1" min="1" max="10" oninput="updatePrice()" />
+            </div>
+            <div id="order-total" style="background:var(--bg-raised); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:16px; display:none;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:var(--text-muted); font-size:13px;">Order Total</span>
+                <span id="total-val" style="font-family:var(--font-display); font-size:22px; font-weight:700; color:var(--accent2);"></span>
+              </div>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn btn-primary" onclick="placeOrder()">Place Order →</button>
+              <button class="btn btn-ghost" onclick="resetForm()">Clear</button>
+            </div>
+            <div class="msg success" id="order-success">✓ Order placed successfully! Proceeding to payment simulation…</div>
+            <div class="msg error" id="order-error">✕ Please fill in all fields.</div>
+          </div>
+
+          <div class="card" style="margin-top:18px">
+            <div class="card-hdr">How it works</div>
+            <div>
+              <div class="timeline-item">
+                <div class="timeline-line">
+                  <div class="timeline-dot" style="background:var(--accent)"></div>
+                  <div class="timeline-connector"></div>
+                </div>
+                <div class="timeline-body">
+                  <div class="timeline-title">Order Created</div>
+                  <div class="timeline-sub">sp_place_order() inserts into ORDERS + ORDER_ITEM, auto-calculates total</div>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-line">
+                  <div class="timeline-dot" style="background:var(--accent2)"></div>
+                  <div class="timeline-connector"></div>
+                </div>
+                <div class="timeline-body">
+                  <div class="timeline-title">Payment Processed</div>
+                  <div class="timeline-sub">PAYMENT record inserted; trigger fires on SUCCESS status</div>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-line">
+                  <div class="timeline-dot" style="background:var(--pending)"></div>
+                </div>
+                <div class="timeline-body">
+                  <div class="timeline-title">SIM Activated</div>
+                  <div class="timeline-sub">trg_after_payment_success auto-creates ACTIVATION and marks SIM assigned</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  el.classList.add('active');
+  const titles = {
+    dashboard: 'Dashboard', orders: 'Orders', users: 'Users',
+    plans: 'Plans Catalog', sim: 'SIM Inventory', tickets: 'Support Tickets', new_order: 'New Order'
+  };
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+}
+
+const chartDefaults = {
+  color: '#7a8399',
+  borderColor: 'rgba(255,255,255,0.07)',
+  font: { family: 'DM Sans, sans-serif', size: 11 }
+};
+Chart.defaults.color = chartDefaults.color;
+Chart.defaults.font.family = chartDefaults.font.family;
+Chart.defaults.font.size = chartDefaults.font.size;
+
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: {
+    labels: ['USA', 'UK', 'Japan', 'Germany', 'Australia'],
+    datasets: [{
+      label: 'Revenue (₹)',
+      data: [1398, 998, 799, 649, 899],
+      backgroundColor: ['rgba(79,142,247,0.7)', 'rgba(34,211,165,0.7)', 'rgba(167,139,250,0.7)', 'rgba(249,115,22,0.7)', 'rgba(34,211,165,0.5)'],
+      borderRadius: 6, borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { autoSkip: false } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => '₹'+v } }
+    }
+  }
+});
+
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Confirmed', 'Pending', 'Cancelled'],
+    datasets: [{
+      data: [3, 1, 1],
+      backgroundColor: ['#22d3a5', '#a78bfa', '#f43f5e'],
+      borderWidth: 0, hoverOffset: 4
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '72%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+new Chart(document.getElementById('paymentChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Success', 'Failed', 'No Payment'],
+    datasets: [{
+      data: [3, 1, 1],
+      backgroundColor: ['rgba(34,211,165,0.7)', 'rgba(244,63,94,0.7)', 'rgba(122,131,153,0.4)'],
+      borderRadius: 5, borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { stepSize: 1 } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+new Chart(document.getElementById('avgOrderChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Sumedh', 'Ananya', 'Rohan', 'Priya', 'Arjun'],
+    datasets: [{
+      label: 'Avg Order Value (₹)',
+      data: [1398, 998, 649, 899, 1499],
+      backgroundColor: 'rgba(79,142,247,0.6)',
+      borderRadius: 5, borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => '₹'+v } }
+    }
+  }
+});
+
+function updatePrice() {
+  const plan = document.getElementById('f-plan');
+  const qty = parseInt(document.getElementById('f-qty').value) || 1;
+  const opt = plan.options[plan.selectedIndex];
+  const price = opt ? parseInt(opt.dataset.price || 0) : 0;
+  const totalEl = document.getElementById('order-total');
+  if (price > 0) {
+    totalEl.style.display = 'block';
+    document.getElementById('total-val').textContent = '₹' + (price * qty).toLocaleString('en-IN');
+  } else {
+    totalEl.style.display = 'none';
+  }
+}
+
+function placeOrder() {
+  const user = document.getElementById('f-user').value;
+  const plan = document.getElementById('f-plan').value;
+  const qty = document.getElementById('f-qty').value;
+  const sEl = document.getElementById('order-success');
+  const eEl = document.getElementById('order-error');
+  sEl.style.display = 'none'; eEl.style.display = 'none';
+  if (!user || !plan || !qty) {
+    eEl.style.display = 'block'; return;
+  }
+  setTimeout(() => { sEl.style.display = 'block'; }, 300);
+}
+
+function resetForm() {
+  document.getElementById('f-user').value = '';
+  document.getElementById('f-plan').value = '';
+  document.getElementById('f-qty').value = 1;
+  document.getElementById('order-total').style.display = 'none';
+  document.getElementById('order-success').style.display = 'none';
+  document.getElementById('order-error').style.display = 'none';
+}
+</script>
+</body>
+</html>
